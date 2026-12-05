@@ -1,0 +1,1325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fc">
+  <title>电路积木 · 网页版</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      color: #2c3240;
+      background: #f5f7fc;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    body { margin: 0; min-width: 0; min-height: 100vh; }
+    button, input { font: inherit; }
+    button {
+      color: inherit; border: 1px solid #e2e6ee; background: #fff;
+      border-radius: 9px; padding: 8px 12px; cursor: pointer;
+      transition: border-color .15s, background .15s, transform .15s;
+    }
+    button:hover { border-color: #9ab6f4; background: #f6f9ff; }
+    button:active { transform: translateY(1px); }
+    button.active { color: #3e74e6; border-color: #9bb6f2; background: #edf3ff; }
+    button.danger { color: #c9433e; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #7099ee; outline-offset: 2px; }
+    #app { width: 100%; min-width: 0; height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; }
+    header {
+      height: 60px; flex: 0 0 60px; display: flex; align-items: center; gap: 10px;
+      min-width: 0; padding: 0 16px; background: #fff; border-bottom: 1px solid #e2e6ee;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; margin-right: 8px; white-space: nowrap; }
+    .brand-mark {
+      width: 30px; height: 30px; display: grid; place-items: center; color: white;
+      border-radius: 9px; background: linear-gradient(140deg, #6d94ef, #4a70d0); font-weight: 800;
+    }
+    .brand strong { font-size: 15px; letter-spacing: .3px; }
+    .brand small { display: block; color: #8b93a3; font-size: 10px; margin-top: 1px; }
+    .toolbar { display: flex; align-items: center; gap: 7px; }
+    .toolbar button { white-space: nowrap; padding: 7px 10px; font-size: 12px; }
+    .toolbar .spacer { width: 1px; height: 25px; margin: 0 2px; background: #e6e9f0; }
+    .toolbar .right { margin-left: auto; }
+    #main { position: relative; display: flex; flex: 1; min-height: 0; overflow: hidden; }
+    aside { background: #fff; }
+    #palette {
+      width: 188px; flex: 0 0 188px; padding: 16px 12px;
+      border-right: 1px solid #e2e6ee; overflow-y: auto;
+    }
+    .section-title { font-weight: 700; font-size: 14px; margin: 0 0 4px; }
+    .section-hint { font-size: 11px; color: #8b93a3; margin-bottom: 14px; }
+    .part-card {
+      width: 100%; min-height: 70px; text-align: left; margin: 0 0 8px; padding: 9px 10px;
+      display: flex; align-items: center; gap: 10px; touch-action: none; user-select: none;
+    }
+    .part-card .icon {
+      width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center;
+      font-size: 18px; font-weight: 750; border-radius: 10px;
+    }
+    .part-card .name { font-size: 12px; font-weight: 700; }
+    .part-card .desc { font-size: 10px; color: #8b93a3; margin-top: 4px; }
+    #stage { position: relative; flex: 1; min-width: 200px; min-height: 0; background: #fafbfe; }
+    #board {
+      display: block; width: 100%; height: 100%;
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M4 2v17l5-5 3 7 3-1-3-7h7z' fill='%23000' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") 4 2, grab;
+      touch-action: none;
+    }
+    #canvas-hint {
+      position: absolute; left: 14px; top: 12px; padding: 7px 10px; border: 1px solid #e5e9f1;
+      border-radius: 8px; color: #747d90; background: rgba(255,255,255,.9);
+      font-size: 11px; pointer-events: none;
+    }
+    #toast {
+      position: absolute; left: 50%; bottom: 18px; transform: translate(-50%, 10px);
+      padding: 9px 14px; background: #293143; color: white; border-radius: 8px;
+      font-size: 12px; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { opacity: .94; transform: translate(-50%, 0); }
+    #properties {
+      width: 250px; flex: 0 0 250px; border-left: 1px solid #e2e6ee; padding: 18px 16px;
+      overflow-y: auto;
+    }
+    .panel-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 18px; }
+    .panel-heading .icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; }
+    .panel-heading strong { display: block; font-size: 15px; }
+    .panel-heading small { display: block; margin-top: 3px; color: #8b93a3; font-size: 10px; }
+    .readings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 18px; }
+    .reading { padding: 10px; border: 1px solid #edf0f5; border-radius: 9px; background: #fbfcfe; }
+    .reading label { color: #8b93a3; display: block; font-size: 10px; }
+    .reading strong { display: block; margin-top: 5px; font-size: 14px; color: #000; }
+    .field { margin: 13px 0; }
+    .field label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #737d90; font-size: 11px; }
+    .field input {
+      width: 100%; border: 1px solid #e2e6ee; border-radius: 7px; padding: 8px 9px;
+      color: #30384a; background: white; font-size: 13px;
+    }
+    .field .unit { color: #9ba3b1; }
+    .actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 16px; }
+    .actions button { font-size: 11px; padding: 7px 9px; }
+    #close-panel { display: none; }
+    .switch-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .switch-line button { font-size: 11px; }
+    .empty-card { padding: 14px; border: 1px solid #edf0f5; border-radius: 10px; background: #fbfcfe; }
+    .empty-card strong { display: block; font-size: 13px; margin-bottom: 7px; }
+    .empty-card p { color: #818a9b; font-size: 11px; line-height: 1.65; margin: 0; }
+    .status {
+      height: 30px; flex: 0 0 30px; display: flex; align-items: center; gap: 8px;
+      padding: 0 14px; border-top: 1px solid #e2e6ee; background: white;
+      color: #747d90; font-size: 10px;
+    }
+    #status-right { margin-left: auto; white-space: nowrap; }
+    .dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: #29a574; }
+    .warning { color: #c9433e !important; }
+    dialog {
+      max-width: min(520px, calc(100vw - 30px)); border: 1px solid #e2e6ee;
+      border-radius: 14px; padding: 22px; color: #30384a; box-shadow: 0 18px 60px #25314c30;
+    }
+    dialog::backdrop { background: #17203355; }
+    dialog h2 { font-size: 18px; margin: 0 0 10px; }
+    dialog p, dialog li { color: #687286; font-size: 12px; line-height: 1.75; }
+    dialog footer { display: flex; justify-content: flex-end; margin-top: 14px; }
+    @media (max-width: 1050px) {
+      #properties { width: 215px; flex-basis: 215px; padding: 14px 12px; }
+      #palette { width: 165px; flex-basis: 165px; }
+      .toolbar button { padding: 7px 8px; }
+      .brand small { display: none; }
+    }
+    @media (max-width: 800px) {
+      header {
+        height: auto; flex: 0 0 auto; display: block;
+        padding: 5px 8px 5px; overflow: visible;
+      }
+      .brand { height: 29px; gap: 6px; margin: 0 0 4px; }
+      .brand-mark { width: 25px; height: 25px; border-radius: 7px; font-size: 13px; }
+      .brand strong { font-size: 12px; }
+      .toolbar {
+        width: 100%; height: auto; min-height: 39px; display: flex; flex-wrap: wrap;
+        align-content: flex-start; gap: 4px; overflow: visible;
+      }
+      .toolbar button { flex: 0 0 auto; font-size: 11px; padding: 6px 8px; }
+      .toolbar .spacer { display: none; }
+      .toolbar .right { margin-left: 0; }
+      #main { flex-direction: column; }
+      #palette {
+        width: 100%; height: 99px; flex: 0 0 99px; padding: 6px 8px 7px;
+        border-right: 0; border-bottom: 1px solid #e2e6ee; overflow: hidden;
+      }
+      #palette .section-title { display: inline-block; margin: 0 6px 5px 2px; font-size: 12px; }
+      #palette .section-hint { display: inline-block; margin: 0; font-size: 10px; }
+      #part-list {
+        display: flex; gap: 7px; height: 65px; overflow-x: auto; overflow-y: hidden;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      #part-list::-webkit-scrollbar { display: none; }
+      .part-card {
+        width: 82px; min-width: 82px; height: 58px; min-height: 58px; flex: 0 0 82px;
+        flex-direction: column; justify-content: center; gap: 2px; margin: 0;
+        padding: 3px; text-align: center; border-radius: 8px; touch-action: pan-x;
+      }
+      .part-card .icon { width: 27px; height: 27px; flex: 0 0 27px; border-radius: 7px; font-size: 15px; }
+      .part-card .name { font-size: 10px; line-height: 1.15; white-space: nowrap; }
+      .part-card .desc { display: none; }
+      #stage { width: 100%; min-width: 0; min-height: 0; flex: 1; }
+      #canvas-hint { top: 7px; left: 7px; padding: 5px 7px; font-size: 9px; max-width: calc(100% - 14px); }
+      #properties {
+        position: absolute; z-index: 4; right: 0; bottom: 0; left: 0;
+        width: 100%; max-height: min(52%, 390px); padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+        overflow-y: auto; border: 0; border-top: 1px solid #e2e6ee; border-radius: 16px 16px 0 0;
+        box-shadow: 0 -12px 30px #26334c22;
+        transform: translateY(110%); transition: transform .2s ease-out;
+      }
+      #properties.mobile-open { transform: translateY(0); }
+      #close-panel { display: inline-block; }
+      .panel-heading { margin-bottom: 8px; }
+      .readings { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 8px 0 10px; }
+      .reading { padding: 6px; }
+      .reading strong { font-size: 12px; }
+      .field { display: inline-block; width: calc(50% - 8px); margin: 6px 4px; vertical-align: top; }
+      .field input { padding: 7px; }
+      .actions { margin-top: 9px; }
+      .status { height: 25px; flex-basis: 25px; padding: 0 8px; font-size: 9px; }
+      #status-right { display: none; }
+      #toast { bottom: 12px; font-size: 11px; }
+    }
+    @media (max-width: 800px) and (orientation: landscape) {
+      header { height: 66px; flex-basis: 66px; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+      .brand { flex: 0 0 auto; margin: 0; }
+      .toolbar { width: auto; min-width: 0; flex: 1 1 auto; height: 48px; min-height: 0; flex-wrap: nowrap; overflow-x: auto; }
+      #palette { width: 96px; height: auto; flex: 0 0 96px; padding: 6px; border: 0; border-right: 1px solid #e2e6ee; }
+      #palette .section-hint { display: none; }
+      #part-list { display: flex; flex-direction: column; height: calc(100% - 24px); overflow-y: auto; overflow-x: hidden; }
+      .part-card { width: 100%; min-width: 0; height: 49px; min-height: 49px; flex: 0 0 49px; flex-direction: row; gap: 4px; touch-action: none; }
+      .part-card .icon { width: 24px; height: 24px; flex-basis: 24px; }
+      .part-card .name { font-size: 9px; white-space: normal; }
+      #main { flex-direction: row; }
+      #stage { width: auto; }
+      #properties { width: min(360px, 70vw); left: auto; max-height: 82%; border-left: 1px solid #e2e6ee; border-radius: 14px 0 0 14px; transform: translateX(110%); }
+      #properties.mobile-open { transform: translateX(0); }
+      .readings { grid-template-columns: 1fr 1fr; }
+      .status { height: 22px; flex-basis: 22px; }
+    }
+    @media (max-width: 360px) {
+      header { padding-right: 4px; padding-left: 4px; }
+      #palette { padding-right: 5px; padding-left: 5px; }
+      .part-card { width: 74px; min-width: 74px; flex-basis: 74px; }
+      #canvas-hint { font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">电</div>
+      <div><strong>电路积木</strong><small>网页实验室</small></div>
+    </div>
+    <div class="toolbar">
+      <button id="demo">示例</button>
+      <button id="ideal">理想实验：关</button>
+      <button id="animation" title="电流流动动画；开启后过载元件会发热并损坏">动画：关</button>
+      <button id="scissors" title="点击后剪断导线或元件（X）">剪刀</button>
+      <button id="repair-all" title="修复全部断开的元件和导线">检修</button>
+      <span class="spacer"></span>
+      <button id="pause">暂停</button>
+      <button id="save">保存</button>
+      <button id="load">读取</button>
+      <button id="clear" class="danger">清空</button>
+      <button id="help" class="right" title="操作说明">帮助</button>
+      <button id="about" title="关于作者">i</button>
+    </div>
+  </header>
+  <div id="main">
+    <aside id="palette">
+      <h2 class="section-title">元件</h2>
+      <div class="section-hint" id="palette-hint">拖到画布上放置</div>
+      <div id="part-list"></div>
+    </aside>
+    <main id="stage">
+      <canvas id="board" aria-label="无限电路画布"></canvas>
+      <div id="canvas-hint">滚轮缩放 · 拖空白处平移 · 拖端点连线 · 右键删除</div>
+      <div id="toast" role="status"></div>
+    </main>
+    <aside id="properties"></aside>
+  </div>
+  <footer class="status">
+    <span class="dot" id="sim-dot"></span><span id="status-left">直流稳态仿真已就绪</span>
+    <span id="status-right">作者：鸽游咕咕子</span>
+  </footer>
+</div>
+<dialog id="help-dialog">
+  <h2>操作说明</h2>
+  <ul>
+    <li>从左侧拖动元件到画布；拖动元件可移动。</li>
+    <li>从元件端点拖到另一个端点，即可连接导线。</li>
+    <li>滚轮缩放画布；拖动空白区域平移；右键删除元件或导线。</li>
+    <li>选中元件后可在右侧查看电压、电流和功率并调整参数。</li>
+    <li>切换理想实验后，电源无内阻，元件阻值可以输入 0。</li>
+    <li>导线上的移动光点表示电流方向；开启「动画」后还会显示过载发热、火花、冒烟和损坏。</li>
+    <li>剪刀模式可剪断导线或元件；选中损坏项目可单独修复，「检修」可全部修复。</li>
+    <li>快捷键：X 切换剪刀，T 切换动画，R 旋转选中元件，Delete 删除。</li>
+    <li>保存/读取使用此浏览器的本地存储，不会上传电路数据。</li>
+  </ul>
+  <footer><button data-close>知道了</button></footer>
+</dialog>
+<dialog id="about-dialog">
+  <h2>关于电路积木</h2>
+  <p>一个用于搭建简单直流电路、观察电压和电流变化的网页实验版。</p>
+  <p><strong>作者：鸽游咕咕子</strong></p>
+  <footer><button data-close>关闭</button></footer>
+</dialog>
+<script>
+(() => {
+  "use strict";
+  const TYPES = {
+    battery: { name: "电池", short: "电源", color: "#e05e5e", soft: "#fdf0f0", symbol: "＋", value: 6, unit: "V" },
+    resistor: { name: "电阻", short: "定值电阻", color: "#4886d6", soft: "#eef4fd", symbol: "Ω", value: 10, unit: "Ω" },
+    bulb: { name: "灯泡", short: "白炽灯", color: "#f0a52d", soft: "#fdf7ea", symbol: "✳", value: 12, unit: "Ω" },
+    switch: { name: "开关", short: "单刀开关", color: "#38b292", soft: "#eefaf6", symbol: "S", value: 0, unit: "" },
+    rheostat: { name: "滑动变阻器", short: "可调电阻", color: "#926ad2", soft: "#f6f1fd", symbol: "↗", value: 10, unit: "Ω" },
+    voltmeter: { name: "电压表", short: "并联测压", color: "#2e98be", soft: "#edf8fc", symbol: "V", value: 1e6, unit: "Ω" },
+    ammeter: { name: "电流表", short: "串联测流", color: "#de843a", soft: "#fdf6ee", symbol: "A", value: .01, unit: "Ω" },
+    capacitor: { name: "电容", short: "储能元件", color: "#7672c6", soft: "#f3f2fc", symbol: "Ⅱ", value: .01, unit: "F" }
+  };
+  const ORDER = Object.keys(TYPES);
+  const WIRE_R = .001;
+  const MIN_R = .05;
+  const canvas = document.querySelector("#board");
+  const ctx = canvas.getContext("2d");
+  const stage = document.querySelector("#stage");
+  const properties = document.querySelector("#properties");
+  const toastNode = document.querySelector("#toast");
+  const state = {
+    parts: [], wires: [], nextId: 1, selected: null, selectedWire: -1,
+    ideal: false, realistic: false, paused: false, tool: "select", zoom: 1, panX: 0, panY: 0,
+    drag: null, pointer: { x: 0, y: 0 }, warnings: [], demoIndex: 0,
+    width: 1, height: 1, dpr: 1, lastFrame: performance.now(),
+    lastPanel: performance.now(), toastTimer: 0, animTime: 0, activePointers: new Map(),
+    particles: [], floatTexts: []
+  };
+  const finite = value => Number.isFinite(value) ? value : 0;
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const fmt = (n, unit = "") => {
+    if (!Number.isFinite(n)) return "—";
+    if (Math.abs(n) < 1e-12) return `0${unit}`;
+    const a = Math.abs(n);
+    if (a >= 1e6) return `${(n / 1e6).toPrecision(3).replace(/\.?0+$/, "")}M${unit}`;
+    if (a >= 1e3) return `${(n / 1e3).toPrecision(3).replace(/\.?0+$/, "")}k${unit}`;
+    if (a >= 1e-2) return `${Number(n.toPrecision(3))}${unit}`;
+    if (a >= 1e-5) return `${Number((n / 1e-3).toPrecision(3))}m${unit}`;
+    return `${Number((n / 1e-6).toPrecision(3))}µ${unit}`;
+  };
+  const showToast = message => {
+    toastNode.textContent = message;
+    toastNode.classList.add("show");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => toastNode.classList.remove("show"), 2000);
+  };
+  const sparkBurst = (point, count = 14, color = "#f08c45") => {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 45 + Math.random() * 150;
+      state.particles.push({
+        x: point.x, y: point.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        life: .35 + Math.random() * .45, max: .8, color, size: 1.5 + Math.random() * 2.5
+      });
+    }
+  };
+  const smokePuff = point => {
+    state.particles.push({
+      x: point.x + (Math.random() - .5) * 18, y: point.y,
+      vx: (Math.random() - .5) * 16, vy: -24 - Math.random() * 24,
+      life: .75 + Math.random() * .65, max: 1.4, color: "#7d7a75", size: 5 + Math.random() * 8,
+      type: "smoke"
+    });
+  };
+  const floatText = (point, text, color = "#c9433e") => {
+    state.floatTexts.push({ x: point.x, y: point.y, text, color, life: 1.1 });
+  };
+  const freshPart = (kind, x, y) => ({
+    id: state.nextId++, kind, x, y, angle: 0, value: TYPES[kind].value,
+    rInternal: .5, closed: true, ratedV: kind === "capacitor" ? 16 : 6,
+    u: 0, i: 0, p: 0, temp: 0, heat: 0, state: "ok"
+  });
+  const addPart = (kind, x, y) => {
+    const part = freshPart(kind, x, y);
+    state.parts.push(part);
+    state.selected = part.id;
+    state.selectedWire = -1;
+    solve();
+    renderProperties();
+    return part;
+  };
+  const partById = id => state.parts.find(part => part.id === id);
+  const terminal = (part, side) => {
+    const sign = side === 0 ? -1 : 1;
+    const angle = part.angle * Math.PI / 180;
+    return {
+      x: part.x + Math.cos(angle) * sign * 60,
+      y: part.y + Math.sin(angle) * sign * 60
+    };
+  };
+  const keyOf = (id, side) => `${id}:${side}`;
+  const resistance = part => {
+    if (part.kind === "battery") return Math.max(part.rInternal, 1e-4);
+    if (part.kind === "switch") return part.closed ? .001 : Infinity;
+    if (part.kind === "capacitor") return Infinity;
+    if (part.kind === "bulb") {
+      const ratio = .11 + .89 * clamp(part.temp, 0, 3);
+      return state.ideal ? Math.max(part.value, 0) * ratio : Math.max(part.value * ratio, MIN_R);
+    }
+    if (part.kind === "voltmeter") return state.ideal ? Math.max(part.value, 0) : 1e6;
+    if (part.kind === "ammeter") return state.ideal ? Math.max(part.value, 0) : .01;
+    return state.ideal ? Math.max(part.value, 0) : Math.max(part.value, MIN_R);
+  };
+  const branchesForCircuit = () => {
+    const nodes = new Map();
+    const node = (id, side) => {
+      const key = keyOf(id, side);
+      if (!nodes.has(key)) nodes.set(key, nodes.size);
+      return nodes.get(key);
+    };
+    for (const p of state.parts) { node(p.id, 0); node(p.id, 1); }
+    const branches = [];
+    for (const p of state.parts) {
+      if (p.state !== "ok" || p.kind === "capacitor") continue;
+      const na = node(p.id, 0), nb = node(p.id, 1);
+      if (p.kind === "battery" && state.ideal) {
+        branches.push({ na, nb, g: null, emf: p.value, type: "part", id: p.id });
+      } else {
+        const r = resistance(p);
+        if (r === Infinity) continue;
+        if (r === 0) branches.push({ na, nb, g: null, emf: 0, type: "part", id: p.id });
+        else branches.push({ na, nb, g: 1 / r, emf: p.kind === "battery" ? p.value : 0, type: "part", id: p.id });
+      }
+    }
+    state.wires.forEach((wire, index) => {
+      if (wire.broken) return;
+      branches.push({
+        na: node(wire.a.id, wire.a.side), nb: node(wire.b.id, wire.b.side),
+        g: 1 / WIRE_R, emf: 0, type: "wire", index
+      });
+    });
+    return { nodes, branches };
+  };
+  const gaussian = (matrix, rhs) => {
+    const n = rhs.length;
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      for (let row = col + 1; row < n; row++)
+        if (Math.abs(matrix[row][col]) > Math.abs(matrix[pivot][col])) pivot = row;
+      if (Math.abs(matrix[pivot][col]) < 1e-12) return null;
+      [matrix[col], matrix[pivot]] = [matrix[pivot], matrix[col]];
+      [rhs[col], rhs[pivot]] = [rhs[pivot], rhs[col]];
+      const div = matrix[col][col];
+      for (let j = col; j < n; j++) matrix[col][j] /= div;
+      rhs[col] /= div;
+      for (let row = 0; row < n; row++) {
+        if (row === col) continue;
+        const factor = matrix[row][col];
+        if (!factor) continue;
+        for (let j = col; j < n; j++) matrix[row][j] -= factor * matrix[col][j];
+        rhs[row] -= factor * rhs[col];
+      }
+    }
+    return rhs;
+  };
+  const solve = (refreshPanel = true) => {
+    for (const p of state.parts) p.u = p.i = p.p = 0;
+    for (const w of state.wires) w.current = 0;
+    const { nodes, branches } = branchesForCircuit();
+    const voltage = Array(nodes.size).fill(0);
+    const currents = new Map();
+    const adjacency = Array.from({ length: nodes.size }, () => []);
+    for (const b of branches) {
+      adjacency[b.na].push(b.nb);
+      adjacency[b.nb].push(b.na);
+    }
+    const seen = new Set();
+    let failed = false;
+    for (let start = 0; start < nodes.size; start++) {
+      if (seen.has(start) || adjacency[start].length === 0) { seen.add(start); continue; }
+      const stack = [start], comp = [];
+      seen.add(start);
+      while (stack.length) {
+        const n = stack.pop(); comp.push(n);
+        for (const other of adjacency[n]) if (!seen.has(other)) { seen.add(other); stack.push(other); }
+      }
+      if (comp.length < 2) continue;
+      const set = new Set(comp);
+      const cb = branches.filter(b => set.has(b.na) || set.has(b.nb));
+      const ground = comp[0];
+      const local = new Map(comp.filter(n => n !== ground).map((n, i) => [n, i]));
+      const ideal = cb.filter(b => b.g === null);
+      const sourceIndex = new Map(ideal.map((b, i) => [b, local.size + i]));
+      const size = local.size + ideal.length;
+      const matrix = Array.from({ length: size }, () => Array(size).fill(0));
+      const rhs = Array(size).fill(0);
+      const stamp = b => {
+        const a = local.get(b.na), c = local.get(b.nb);
+        if (b.g === null) {
+          const s = sourceIndex.get(b);
+          if (a !== undefined) { matrix[a][s] += 1; matrix[s][a] += 1; }
+          if (c !== undefined) { matrix[c][s] -= 1; matrix[s][c] -= 1; }
+          rhs[s] = b.emf;
+        } else {
+          if (a !== undefined) { matrix[a][a] += b.g; rhs[a] += b.g * b.emf; }
+          if (c !== undefined) { matrix[c][c] += b.g; rhs[c] -= b.g * b.emf; }
+          if (a !== undefined && c !== undefined) {
+            matrix[a][c] -= b.g; matrix[c][a] -= b.g;
+          }
+        }
+      };
+      cb.forEach(stamp);
+      const result = gaussian(matrix, rhs);
+      if (!result) { failed = true; break; }
+      for (const [n, i] of local) voltage[n] = result[i];
+      for (const [b, i] of sourceIndex) currents.set(b, result[i]);
+    }
+    if (!failed) {
+      for (const b of branches) {
+        const current = b.g === null ? (currents.get(b) || 0) : b.g * (voltage[b.na] - voltage[b.nb] - b.emf);
+        if (b.type === "part") {
+          const p = partById(b.id);
+          if (p) { p.u = voltage[b.na] - voltage[b.nb]; p.i = current; p.p = p.u * p.i; }
+        } else {
+          state.wires[b.index].current = current;
+        }
+      }
+      for (const p of state.parts) {
+        const a = nodes.get(keyOf(p.id, 0)), b = nodes.get(keyOf(p.id, 1));
+        if (p.kind === "capacitor" || p.state !== "ok" || (p.kind === "switch" && !p.closed))
+          p.u = voltage[a] - voltage[b];
+      }
+    }
+    state.warnings = [];
+    if (failed) state.warnings.push("理想元件条件冲突，无法求解");
+    const batteries = state.parts.filter(p => p.kind === "battery" && p.state === "ok");
+    if (!state.parts.length) state.warnings.push("从左侧放置元件开始搭建电路");
+    else if (!batteries.length) state.warnings.push("没有电源：放置一个电池试试");
+    else if (batteries.every(p => Math.abs(p.i) < 1e-7))
+      state.warnings.push("电路未闭合或没有电流，请检查导线和开关");
+    for (const p of state.parts) {
+      if (p.kind === "capacitor" && Math.abs(p.u) > p.ratedV * .95) state.warnings.push(`电容 #${p.id} 接近耐压上限`);
+      if (p.state !== "ok") state.warnings.push(`${TYPES[p.kind].name} #${p.id} 已${p.state === "cut" ? "被剪断" : p.state === "exploded" ? "爆裂" : "烧毁"}`);
+    }
+    if (state.wires.some(w => w.broken)) state.warnings.push("有导线被剪断或烧断");
+    if (refreshPanel) renderProperties();
+    updateStatus();
+  };
+  const solveFrame = dt => {
+    state.animTime += dt;
+    state.particles = state.particles.filter(p => p.life > 0);
+    for (const p of state.particles) {
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= Math.max(0, 1 - dt * 1.8); p.vy += 95 * dt;
+    }
+    state.floatTexts = state.floatTexts.filter(t => t.life > 0);
+    for (const text of state.floatTexts) { text.life -= dt; text.y -= 24 * dt; }
+    if (!state.paused) {
+      solve(false);
+      for (const p of state.parts) {
+        if (p.kind !== "bulb" || p.state !== "ok") continue;
+        const ratedPower = p.ratedV * p.ratedV / Math.max(p.value, MIN_R);
+        const target = clamp(Math.abs(p.p) / Math.max(ratedPower, 1e-8), 0, 3);
+        p.temp = clamp(p.temp + dt * (target - p.temp) / .45, 0, 3);
+      }
+      if (state.realistic) {
+        const changed = updateDamage(dt);
+        if (changed) { solve(false); renderProperties(); }
+      }
+    }
+  };
+  const updateDamage = dt => {
+    let circuitChanged = false;
+    for (const p of state.parts) {
+      if (p.state !== "ok") continue;
+      let ratio = 0;
+      if (p.kind === "battery") ratio = Math.abs(p.i) / 6;
+      else if (p.kind === "ammeter") ratio = Math.abs(p.i) / 3;
+      else if (p.kind === "capacitor") ratio = Math.abs(p.u) / Math.max(p.ratedV, .01);
+      else {
+        const ratedPower = p.kind === "bulb"
+          ? p.ratedV * p.ratedV / Math.max(p.value, MIN_R)
+          : p.kind === "resistor" ? .5 : p.kind === "rheostat" ? 1 : 0;
+        if (ratedPower > 0) ratio = Math.abs(p.p) / ratedPower;
+      }
+      if (ratio > 1) p.heat = Math.min(1, (p.heat || 0) + dt * 1.7 * (ratio - .5) * (p.kind === "battery" ? 2 : 1));
+      else p.heat = Math.max(0, (p.heat || 0) - dt * .6);
+      if (p.heat > .35 && Math.random() < dt * 6) smokePuff(p);
+      if (p.heat >= 1) {
+        p.state = ["battery", "capacitor", "ammeter"].includes(p.kind) ? "exploded" : "burned";
+        sparkBurst(p, p.state === "exploded" ? 42 : 18, p.state === "exploded" ? "#ffb13b" : "#f07846");
+        floatText({ x: p.x, y: p.y - 42 }, p.state === "exploded" ? "爆裂！" : "烧毁");
+        showToast(`${TYPES[p.kind].name} #${p.id}${p.state === "exploded" ? "爆裂" : "烧毁"}了`);
+        circuitChanged = true;
+      }
+    }
+    for (const w of state.wires) {
+      if (w.broken) continue;
+      const ratio = Math.abs(w.current || 0) / 4;
+      if (ratio > 1) w.heat = Math.min(1, (w.heat || 0) + dt * 1.7 * (ratio - .5));
+      else w.heat = Math.max(0, (w.heat || 0) - dt * .6);
+      if (w.heat >= 1) {
+        const mid = cubicAt(wirePoints(w), .5);
+        w.broken = true;
+        sparkBurst(mid, 22, "#f08c45");
+        floatText({ x: mid.x, y: mid.y - 22 }, "烧断！");
+        showToast("导线过流烧断");
+        circuitChanged = true;
+      }
+    }
+    if (circuitChanged) updateStatus();
+    return circuitChanged;
+  };
+  const getCanvasPoint = event => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+  const toWorld = point => ({ x: (point.x - state.panX) / state.zoom, y: (point.y - state.panY) / state.zoom });
+  const toScreen = point => ({ x: point.x * state.zoom + state.panX, y: point.y * state.zoom + state.panY });
+  const hitPart = point => {
+    for (let i = state.parts.length - 1; i >= 0; i--) {
+      const p = state.parts[i], a = -p.angle * Math.PI / 180;
+      const dx = point.x - p.x, dy = point.y - p.y;
+      const x = dx * Math.cos(a) - dy * Math.sin(a);
+      const y = dx * Math.sin(a) + dy * Math.cos(a);
+      if (Math.abs(x) <= 52 && Math.abs(y) <= 36) return p;
+    }
+    return null;
+  };
+  const hitTerminal = point => {
+    for (let i = state.parts.length - 1; i >= 0; i--) {
+      for (let side = 0; side < 2; side++) {
+        const t = terminal(state.parts[i], side);
+        if (Math.hypot(point.x - t.x, point.y - t.y) <= 15) return { id: state.parts[i].id, side };
+      }
+    }
+    return null;
+  };
+  const distanceToSegment = (p, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const den = dx * dx + dy * dy;
+    const t = den ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / den, 0, 1) : 0;
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+  };
+  const wirePoints = wire => {
+    const aPart = partById(wire.a.id), bPart = partById(wire.b.id);
+    if (!aPart || !bPart) return [];
+    const a = terminal(aPart, wire.a.side), b = terminal(bPart, wire.b.side);
+    const d0 = (wire.a.side ? 1 : -1), d1 = (wire.b.side ? 1 : -1);
+    const k = clamp(Math.hypot(b.x - a.x, b.y - a.y) * .45, 36, 140);
+    return [a, { x: a.x + Math.cos(aPart.angle * Math.PI / 180) * d0 * k, y: a.y + Math.sin(aPart.angle * Math.PI / 180) * d0 * k },
+      { x: b.x + Math.cos(bPart.angle * Math.PI / 180) * d1 * k, y: b.y + Math.sin(bPart.angle * Math.PI / 180) * d1 * k }, b];
+  };
+  const cubicAt = (p, t) => {
+    const u = 1 - t;
+    return {
+      x: u ** 3 * p[0].x + 3 * u * u * t * p[1].x + 3 * u * t * t * p[2].x + t ** 3 * p[3].x,
+      y: u ** 3 * p[0].y + 3 * u * u * t * p[1].y + 3 * u * t * t * p[2].y + t ** 3 * p[3].y
+    };
+  };
+  const hitWire = point => {
+    for (let i = state.wires.length - 1; i >= 0; i--) {
+      const pts = wirePoints(state.wires[i]);
+      for (let n = 0; n < 20; n++) {
+        const t0 = n / 20, t1 = (n + 1) / 20;
+        const at = t => {
+          const u = 1 - t, p = pts;
+          return { x: u ** 3 * p[0].x + 3 * u * u * t * p[1].x + 3 * u * t * t * p[2].x + t ** 3 * p[3].x,
+            y: u ** 3 * p[0].y + 3 * u * u * t * p[1].y + 3 * u * t * t * p[2].y + t ** 3 * p[3].y };
+        };
+        if (distanceToSegment(point, at(t0), at(t1)) < 8 / state.zoom) return i;
+      }
+    }
+    return -1;
+  };
+  const normWire = (a, b) => {
+    const ka = keyOf(a.id, a.side), kb = keyOf(b.id, b.side);
+    return ka < kb ? [ka, kb] : [kb, ka];
+  };
+  const canvasPointerDown = event => {
+    if (event.button !== 0 && event.button !== 1) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    const point = getCanvasPoint(event), world = toWorld(point);
+    state.pointer = point;
+    if (event.pointerType === "touch") {
+      state.activePointers.set(event.pointerId, point);
+      if (state.activePointers.size === 2) {
+        const [a, b] = Array.from(state.activePointers.values());
+        const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        state.drag = {
+          type: "pinch",
+          distance: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+          zoom: state.zoom,
+          anchor: toWorld(midpoint)
+        };
+        draw();
+        return;
+      }
+    }
+    if (event.button === 1) {
+      state.drag = { type: "pan", x: point.x, y: point.y, panX: state.panX, panY: state.panY };
+      canvas.style.cursor = "grabbing";
+      return;
+    }
+    if (state.tool === "cut") {
+      const part = hitPart(world);
+      if (part) { cutPart(part.id); return; }
+      const wire = hitWire(world);
+      if (wire >= 0) cutWire(wire);
+      else showToast("剪刀：点导线或元件本体");
+      return;
+    }
+    const part = hitPart(world);
+    if (part) {
+      state.selected = part.id; state.selectedWire = -1;
+      state.drag = { type: "part", id: part.id, dx: world.x - part.x, dy: world.y - part.y, moved: false };
+      renderProperties();
+      draw();
+      return;
+    }
+    const end = hitTerminal(world);
+    if (end) {
+      state.drag = { type: "wire", start: end };
+      return;
+    }
+    const wire = hitWire(world);
+    if (wire >= 0) {
+      state.selectedWire = wire; state.selected = null;
+      renderProperties();
+      draw();
+      return;
+    }
+    state.selected = null; state.selectedWire = -1;
+    state.drag = { type: "pan", x: point.x, y: point.y, panX: state.panX, panY: state.panY };
+    renderProperties();
+    draw();
+  };
+  const canvasPointerMove = event => {
+    const point = getCanvasPoint(event), world = toWorld(point);
+    state.pointer = point;
+    if (state.activePointers.has(event.pointerId)) state.activePointers.set(event.pointerId, point);
+    if (state.drag?.type === "pinch" && state.activePointers.size >= 2) {
+      const [a, b] = Array.from(state.activePointers.values());
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const distance = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+      state.zoom = clamp(state.drag.zoom * distance / state.drag.distance, .25, 4);
+      state.panX = midpoint.x - state.drag.anchor.x * state.zoom;
+      state.panY = midpoint.y - state.drag.anchor.y * state.zoom;
+      draw();
+      return;
+    }
+    if (!state.drag) { draw(); return; }
+    if (state.drag.type === "pan") {
+      state.panX = state.drag.panX + point.x - state.drag.x;
+      state.panY = state.drag.panY + point.y - state.drag.y;
+    } else if (state.drag.type === "part") {
+      const p = partById(state.drag.id);
+      if (p) { p.x = world.x - state.drag.dx; p.y = world.y - state.drag.dy; state.drag.moved = true; }
+    }
+    draw();
+  };
+  const canvasPointerUp = event => {
+    if (state.activePointers.has(event.pointerId)) state.activePointers.delete(event.pointerId);
+    if (state.drag?.type === "pinch") {
+      state.drag = null;
+      draw();
+      return;
+    }
+    const drag = state.drag;
+    if (!drag) return;
+    const world = toWorld(getCanvasPoint(event));
+    if (drag.type === "wire") {
+      const target = hitTerminal(world);
+      if (target && keyOf(target.id, target.side) !== keyOf(drag.start.id, drag.start.side)) {
+        const candidate = { a: drag.start, b: target, broken: false, current: 0, heat: 0 };
+        const pair = normWire(candidate.a, candidate.b);
+        const duplicate = state.wires.some(w => {
+          const keys = normWire(w.a, w.b); return keys[0] === pair[0] && keys[1] === pair[1];
+        });
+        if (!duplicate) { state.wires.push(candidate); showToast("导线已连接"); }
+        else showToast("这两个端点已经连过了");
+      } else showToast("请把导线连接到另一个端点");
+    } else if (drag.type === "part") {
+      const palette = document.querySelector("#palette").getBoundingClientRect();
+      if (event.clientX >= palette.left && event.clientX <= palette.right &&
+          event.clientY >= palette.top && event.clientY <= palette.bottom) {
+        removePart(drag.id);
+        state.drag = null;
+        canvas.style.cursor = state.tool === "cut" ? "crosshair" : "";
+        return;
+      }
+      if (!drag.moved) {
+        const p = partById(drag.id);
+        if (p && p.kind === "switch") { p.closed = !p.closed; showToast(p.closed ? "开关闭合" : "开关断开"); }
+      }
+    }
+    state.drag = null;
+    canvas.style.cursor = state.tool === "cut" ? "crosshair" : "";
+    solve();
+    draw();
+  };
+  canvas.addEventListener("pointerdown", canvasPointerDown);
+  canvas.addEventListener("pointermove", canvasPointerMove);
+  canvas.addEventListener("pointerup", canvasPointerUp);
+  canvas.addEventListener("pointercancel", () => {
+    state.activePointers.clear();
+    state.drag = null;
+    canvas.style.cursor = state.tool === "cut" ? "crosshair" : "";
+  });
+  canvas.addEventListener("contextmenu", event => {
+    event.preventDefault();
+    const world = toWorld(getCanvasPoint(event));
+    const p = hitPart(world);
+    if (p) removePart(p.id);
+    else {
+      const wire = hitWire(world);
+      if (wire >= 0) { state.wires.splice(wire, 1); solve(); draw(); showToast("导线已删除"); }
+    }
+  });
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    const point = getCanvasPoint(event);
+    const anchor = toWorld(point);
+    const next = clamp(state.zoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12), .25, 4);
+    state.zoom = next;
+    state.panX = point.x - anchor.x * next;
+    state.panY = point.y - anchor.y * next;
+    draw();
+  }, { passive: false });
+  const removePart = id => {
+    state.parts = state.parts.filter(p => p.id !== id);
+    state.wires = state.wires.filter(w => w.a.id !== id && w.b.id !== id);
+    state.selected = null; state.selectedWire = -1;
+    solve(); renderProperties(); draw(); showToast("元件已删除");
+  };
+  const cutPart = id => {
+    const p = partById(id);
+    if (!p) return;
+    if (p.state !== "ok") { showToast(`${TYPES[p.kind].name}已经断开了`); return; }
+    p.state = "cut"; p.heat = 0;
+    state.selected = id; state.selectedWire = -1;
+    sparkBurst(p, 14); floatText({ x: p.x, y: p.y - 38 }, "断路");
+    solve(); renderProperties(); draw(); showToast(`${TYPES[p.kind].name}被剪断，电路断路`);
+  };
+  const cutWire = index => {
+    const wire = state.wires[index];
+    if (!wire) return;
+    if (wire.broken) { showToast("这根导线已经断了"); return; }
+    const points = wirePoints(wire);
+    const middle = cubicAt(points, .5);
+    wire.broken = true;
+    state.selected = null; state.selectedWire = index;
+    sparkBurst(middle, 12); floatText({ x: middle.x, y: middle.y - 22 }, "咔嚓！");
+    solve(); renderProperties(); draw(); showToast("导线被剪断，电路断路了");
+  };
+  const repairAll = () => {
+    let count = 0;
+    for (const p of state.parts) {
+      if (p.state !== "ok" || p.heat > 0) { p.state = "ok"; p.heat = 0; count++; }
+    }
+    for (const w of state.wires) {
+      if (w.broken || w.heat > 0) { w.broken = false; w.heat = 0; count++; }
+    }
+    solve(); renderProperties(); draw();
+    showToast(count ? `已修复 ${count} 处损坏` : "电路一切正常");
+  };
+  const setTool = mode => {
+    state.tool = mode === "cut" ? "cut" : "select";
+    const button = document.querySelector("#scissors");
+    button.classList.toggle("active", state.tool === "cut");
+    canvas.style.cursor = state.tool === "cut" ? "crosshair" : "";
+    updateStatus();
+    showToast(state.tool === "cut" ? "剪刀已就绪：点导线或元件" : "已返回选择模式");
+  };
+  const setRealistic = enabled => {
+    state.realistic = enabled;
+    const button = document.querySelector("#animation");
+    button.textContent = `动画：${enabled ? "开" : "关"}`;
+    button.classList.toggle("active", enabled);
+    if (!enabled) {
+      for (const p of state.parts) p.heat = 0;
+      for (const w of state.wires) w.heat = 0;
+    }
+    solve(); renderProperties(); draw();
+    showToast(enabled ? "过载动画已开启，元件和导线可能损坏" : "过载动画已关闭");
+  };
+  const rotateSelected = () => {
+    const p = partById(state.selected);
+    if (p) { p.angle = (p.angle + 90) % 360; draw(); }
+  };
+  window.addEventListener("keydown", event => {
+    if (event.target.matches("input")) return;
+    if (event.key === "Delete" || event.key === "Backspace") {
+      if (state.selected !== null) removePart(state.selected);
+      else if (state.selectedWire >= 0) { state.wires.splice(state.selectedWire, 1); state.selectedWire = -1; solve(); renderProperties(); draw(); }
+    } else if (event.key.toLowerCase() === "r") rotateSelected();
+    else if (event.key.toLowerCase() === "x") setTool(state.tool === "cut" ? "select" : "cut");
+    else if (event.key.toLowerCase() === "t") setRealistic(!state.realistic);
+    else if (event.key === " " ) { event.preventDefault(); togglePause(); }
+  });
+  const resize = () => {
+    const rect = canvas.getBoundingClientRect();
+    state.dpr = Math.max(1, window.devicePixelRatio || 1);
+    state.width = rect.width; state.height = rect.height;
+    canvas.width = Math.round(rect.width * state.dpr);
+    canvas.height = Math.round(rect.height * state.dpr);
+    draw();
+  };
+  const updateTouchHints = () => {
+    const mobile = window.matchMedia("(max-width: 800px)").matches;
+    document.querySelector("#palette-hint").textContent = mobile
+      ? "点元件放中心 · 左右滑动选择"
+      : "拖到画布上放置";
+    document.querySelector("#canvas-hint").textContent = mobile
+      ? "单指拖空白处平移 · 双指缩放 · 点元件调参"
+      : "滚轮缩放 · 拖空白处平移 · 拖端点连线 · 右键删除";
+  };
+  new ResizeObserver(resize).observe(stage);
+  window.addEventListener("resize", updateTouchHints);
+  const draw = () => {
+    if (!ctx || !state.width) return;
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    ctx.clearRect(0, 0, state.width, state.height);
+    ctx.fillStyle = "#fafbfe"; ctx.fillRect(0, 0, state.width, state.height);
+    ctx.save();
+    ctx.translate(state.panX, state.panY);
+    ctx.scale(state.zoom, state.zoom);
+    drawGrid();
+    drawWires();
+    for (const p of state.parts) drawPart(p);
+    drawEffects();
+    if (state.drag?.type === "wire") drawWirePreview(state.drag.start);
+    ctx.restore();
+    if (state.tool === "cut") {
+      ctx.save();
+      ctx.translate(state.pointer.x, state.pointer.y);
+      ctx.strokeStyle = "#000"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-5, 5, 3.5, 0, Math.PI * 2); ctx.arc(5, 5, 3.5, 0, Math.PI * 2);
+      ctx.moveTo(-2, 3); ctx.lineTo(8, -8); ctx.moveTo(2, 3); ctx.lineTo(-8, -8); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  const drawGrid = () => {
+    const step = 24;
+    const left = -state.panX / state.zoom, top = -state.panY / state.zoom;
+    const right = left + state.width / state.zoom, bottom = top + state.height / state.zoom;
+    ctx.fillStyle = "#e8ebf2";
+    for (let x = Math.floor(left / step) * step; x < right; x += step) {
+      for (let y = Math.floor(top / step) * step; y < bottom; y += step) {
+        ctx.beginPath(); ctx.arc(x, y, .9, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  };
+  const drawWires = () => {
+    state.wires.forEach((w, index) => {
+      const p = wirePoints(w);
+      if (!p.length) return;
+      ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+      ctx.bezierCurveTo(p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y);
+      ctx.lineWidth = index === state.selectedWire ? 3.5 : 2.5 + (w.heat || 0);
+      ctx.strokeStyle = w.broken ? "#c48278" : (w.heat || 0) > .08 ? "#ed794d" : Math.abs(w.current || 0) > .005 ? "#e8c078" : "#b8b0a7";
+      if (w.broken) ctx.setLineDash([6, 5]);
+      else if (Math.abs(w.current || 0) > .005) {
+        ctx.setLineDash([5, 7]);
+        ctx.lineDashOffset = -state.animTime * 28 * Math.sign(w.current);
+      } else ctx.setLineDash([]);
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
+      if (!w.broken && Math.abs(w.current || 0) > .005) {
+        const count = clamp(Math.ceil(Math.abs(w.current) * 2), 2, 7);
+        for (let i = 0; i < count; i++) {
+          let t = (state.animTime * .48 + i / count) % 1;
+          if (w.current < 0) t = 1 - t;
+          const dot = cubicAt(p, t);
+          ctx.beginPath(); ctx.arc(dot.x, dot.y, 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = (w.heat || 0) > .35 ? "#f26b3a" : "#e4a943"; ctx.fill();
+        }
+      }
+      if (w.broken) {
+        const mid = {
+          x: .125 * p[0].x + .375 * p[1].x + .375 * p[2].x + .125 * p[3].x,
+          y: .125 * p[0].y + .375 * p[1].y + .375 * p[2].y + .125 * p[3].y
+        };
+        ctx.fillStyle = "#fafbfe"; ctx.beginPath(); ctx.arc(mid.x, mid.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#c48278"; ctx.beginPath(); ctx.moveTo(mid.x - 3, mid.y - 3); ctx.lineTo(mid.x + 3, mid.y + 3); ctx.stroke();
+      }
+    });
+  };
+  const drawPart = p => {
+    const info = TYPES[p.kind], selected = state.selected === p.id, damaged = p.state !== "ok";
+    const burned = p.state === "burned" || p.state === "exploded";
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle * Math.PI / 180);
+    if (state.realistic && p.heat > .05 && !damaged) {
+      ctx.globalAlpha = clamp(p.heat * .34, 0, .34);
+      ctx.fillStyle = "#ff7548"; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (selected) {
+      ctx.fillStyle = "#3e74e61b"; ctx.strokeStyle = "#3e74e6";
+      roundRect(-58, -40, 116, 80, 14); ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.strokeStyle = damaged ? "#c9433e" : info.color; ctx.lineWidth = 3; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(-49, 0); ctx.moveTo(49, 0); ctx.lineTo(60, 0); ctx.stroke();
+    ctx.fillStyle = burned ? "#62594f" : info.soft; ctx.strokeStyle = damaged ? "#c9433e" : info.color; ctx.lineWidth = 1.5;
+    roundRect(-50, -32, 100, 64, 11); ctx.fill(); ctx.stroke();
+    drawSymbol(p);
+    if (p.state === "cut") {
+      ctx.fillStyle = "#fafbfe"; ctx.fillRect(-6, -28, 12, 56);
+      ctx.strokeStyle = "#d64a42"; ctx.lineWidth = 2;
+      for (let y = -24; y < 25; y += 9) {
+        ctx.beginPath(); ctx.moveTo(-8, y); ctx.lineTo(-8, y + 4);
+        ctx.moveTo(8, y); ctx.lineTo(8, y + 4); ctx.stroke();
+      }
+    } else if (burned) {
+      ctx.strokeStyle = "#2f2a25"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-27, -21); ctx.lineTo(-13, -5); ctx.lineTo(-22, 7); ctx.lineTo(-8, 24);
+      ctx.moveTo(24, -23); ctx.lineTo(13, -6); ctx.lineTo(25, 7); ctx.lineTo(14, 23); ctx.stroke();
+      ctx.fillStyle = "#ffbf62"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center";
+      ctx.fillText(p.state === "exploded" ? "爆" : "烧", 0, 4);
+    }
+    if (p.kind === "bulb" && p.temp > .08 && !damaged) {
+      ctx.globalAlpha = clamp(p.temp / 1.5, 0, .45);
+      ctx.fillStyle = "#ffd76a"; ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = "#000"; ctx.font = "10px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(`${fmt(Math.abs(p.u), "V")} · ${fmt(Math.abs(p.i), "A")}`, 0, 47);
+    ctx.restore();
+    for (let side = 0; side < 2; side++) {
+      const t = terminal(p, side);
+      ctx.beginPath(); ctx.arc(t.x, t.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = state.drag?.type === "wire" ? "#fff" : "#fff";
+      ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = info.color; ctx.stroke();
+    }
+  };
+  const drawEffects = () => {
+    for (const particle of state.particles) {
+      const alpha = clamp(particle.life / particle.max, 0, 1);
+      ctx.globalAlpha = alpha * (particle.type === "smoke" ? .48 : 1);
+      ctx.fillStyle = particle.color;
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size * (particle.type === "smoke" ? 1 + (1 - alpha) : alpha), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const text of state.floatTexts) {
+      ctx.globalAlpha = clamp(text.life, 0, 1);
+      ctx.fillStyle = text.color; ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.textAlign = "center"; ctx.fillText(text.text, text.x, text.y);
+    }
+    ctx.globalAlpha = 1;
+  };
+  const roundRect = (x, y, w, h, r) => {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  };
+  const drawSymbol = p => {
+    const color = TYPES[p.kind].color;
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.7;
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (p.kind === "resistor" || p.kind === "rheostat") {
+      ctx.beginPath(); ctx.moveTo(-30, 0);
+      for (let i = 0; i < 6; i++) ctx.lineTo(-24 + i * 9, i % 2 ? 8 : -8);
+      ctx.lineTo(30, 0); ctx.stroke();
+      if (p.kind === "rheostat") { ctx.beginPath(); ctx.moveTo(-14, 21); ctx.lineTo(13, -19); ctx.lineTo(8, -8); ctx.moveTo(13, -19); ctx.lineTo(1, -17); ctx.stroke(); }
+    } else if (p.kind === "bulb") {
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(8, 8); ctx.moveTo(8, -8); ctx.lineTo(-8, 8); ctx.stroke();
+    } else if (p.kind === "battery") {
+      ctx.beginPath(); ctx.moveTo(-7, -21); ctx.lineTo(-7, 21); ctx.moveTo(7, -12); ctx.lineTo(7, 12); ctx.stroke();
+      ctx.font = "bold 12px system-ui"; ctx.textAlign = "center"; ctx.fillText("+", -23, -16); ctx.fillText("−", 23, -16);
+    } else if (p.kind === "switch") {
+      ctx.beginPath(); ctx.arc(-19, 0, 2.5, 0, Math.PI * 2); ctx.arc(19, 0, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(p.closed ? 19 : 12, p.closed ? 0 : -14); ctx.stroke();
+    } else if (p.kind === "voltmeter" || p.kind === "ammeter") {
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke();
+      const measure = p.kind === "voltmeter" ? Math.abs(p.u) / 12 : Math.abs(p.i) / 3;
+      const needleAngle = Math.PI * (.82 - clamp(measure, 0, 1) * .64);
+      ctx.strokeStyle = "#000"; ctx.fillStyle = "#000"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 1);
+      ctx.lineTo(Math.cos(needleAngle) * 13, Math.sin(needleAngle) * 13); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 1, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(p.kind === "voltmeter" ? "V" : "A", 0, 15);
+      ctx.textBaseline = "alphabetic";
+    } else if (p.kind === "capacitor") {
+      ctx.beginPath(); ctx.moveTo(-9, -21); ctx.lineTo(-9, 21); ctx.moveTo(9, -21); ctx.lineTo(9, 21); ctx.stroke();
+    }
+  };
+  const drawWirePreview = start => {
+    const p = partById(start.id); if (!p) return;
+    const a = terminal(p, start.side), b = toWorld(state.pointer);
+    const dir = start.side ? 1 : -1;
+    const k = clamp(Math.hypot(b.x - a.x, b.y - a.y) * .45, 36, 140);
+    const angle = p.angle * Math.PI / 180;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y);
+    ctx.bezierCurveTo(a.x + Math.cos(angle) * dir * k, a.y + Math.sin(angle) * dir * k, b.x, b.y, b.x, b.y);
+    ctx.strokeStyle = "#6d8fe0"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+  };
+  const drawLoop = now => {
+    const dt = Math.min(.05, (now - state.lastFrame) / 1000);
+    state.lastFrame = now;
+    solveFrame(dt);
+    if (now - state.lastPanel > 250 && !properties.contains(document.activeElement)) {
+      updateReadings();
+      state.lastPanel = now;
+    }
+    draw();
+    requestAnimationFrame(drawLoop);
+  };
+  const renderPalette = () => {
+    document.querySelector("#part-list").innerHTML = ORDER.map(kind => {
+      const t = TYPES[kind];
+      return `<button class="part-card" data-kind="${kind}" aria-label="拖动放置${t.name}">
+        <span class="icon" style="color:${t.color};background:${t.soft}">${t.symbol}</span>
+        <span><span class="name">${t.name}</span><span class="desc">${t.short}</span></span></button>`;
+    }).join("");
+    document.querySelectorAll(".part-card").forEach(card => {
+      card.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        const kind = card.dataset.kind;
+        const start = { x: event.clientX, y: event.clientY };
+        let moved = false;
+        const cleanup = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onCancel);
+        };
+        const onMove = e => {
+          if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) moved = true;
+          const rect = canvas.getBoundingClientRect();
+          if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+            const local = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            card.dataset.dropX = String(toWorld(local).x);
+            card.dataset.dropY = String(toWorld(local).y);
+          } else { delete card.dataset.dropX; delete card.dataset.dropY; }
+        };
+        const onUp = () => {
+          cleanup();
+          if (card.dataset.dropX !== undefined) {
+            addPart(kind, Number(card.dataset.dropX), Number(card.dataset.dropY));
+            delete card.dataset.dropX; delete card.dataset.dropY;
+            draw(); showToast(`${TYPES[kind].name}已放置`);
+          } else if (!moved) {
+            const rect = canvas.getBoundingClientRect();
+            const center = toWorld({ x: rect.width / 2, y: rect.height / 2 });
+            addPart(kind, center.x, center.y);
+            draw(); showToast(`${TYPES[kind].name}已放置`);
+          } else {
+            showToast("拖到画布上松手才会放置");
+          }
+        };
+        const onCancel = () => {
+          cleanup();
+          delete card.dataset.dropX; delete card.dataset.dropY;
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onCancel);
+      });
+    });
+  };
+  const fieldMarkup = (label, field, value, unit, min = 0) =>
+    `<div class="field"><label for="field-${field}"><span>${label}</span><span class="unit">${unit}</span></label>
+      <input id="field-${field}" data-field="${field}" type="number" step="any" min="${state.ideal ? 0 : min}" value="${Number(value)}"></div>`;
+  const renderProperties = () => {
+    const p = partById(state.selected);
+    if (state.selectedWire >= 0 && state.wires[state.selectedWire]) {
+      const wire = state.wires[state.selectedWire];
+      if (window.matchMedia("(max-width: 800px)").matches) properties.classList.add("mobile-open");
+      properties.innerHTML = `<div class="panel-heading"><span class="icon" style="color:#ad9f91;background:#f4f1ed">〰</span>
+        <span><strong>导线 #${state.selectedWire + 1}</strong><small>${wire.broken ? "断路" : "连接中"}</small></span></div>
+        <div class="readings"><div class="reading"><label>电流 I</label><strong>${fmt(Math.abs(wire.current || 0), "A")}</strong></div>
+        <div class="reading"><label>状态</label><strong style="color:${wire.broken ? "#c9433e" : "#24966a"}">${wire.broken ? "已断开" : "正常"}</strong></div></div>
+        <div class="actions">
+          ${wire.broken ? `<button id="repair-wire">修复导线</button>` : ""}
+          <button id="delete-wire" class="danger">删除导线</button>
+          <button id="close-panel">关闭面板</button>
+        </div>`;
+      properties.querySelector("#repair-wire")?.addEventListener("click", () => {
+        wire.broken = false; wire.heat = 0; solve(); renderProperties(); draw(); showToast("导线已修复");
+      });
+      properties.querySelector("#delete-wire")?.addEventListener("click", () => {
+        state.wires.splice(state.selectedWire, 1); state.selectedWire = -1;
+        solve(); renderProperties(); draw(); showToast("导线已删除");
+      });
+      properties.querySelector("#close-panel")?.addEventListener("click", () => properties.classList.remove("mobile-open"));
+      return;
+    }
+    if (!p) {
+      properties.classList.remove("mobile-open");
+      const counts = `${state.parts.length} 个元件 · ${state.wires.length} 根导线`;
+      properties.innerHTML = `<h2 class="section-title">电路信息</h2><div class="section-hint">${counts}</div>
+        <div class="empty-card"><strong>${state.warnings[0] || "搭建你的电路"}</strong>
+          <p>拖放元件，连接端点后即可查看电路中的电压和电流。画布可以无限缩放和平移。</p></div>`;
+      return;
+    }
+    if (window.matchMedia("(max-width: 800px)").matches) properties.classList.add("mobile-open");
+    const meta = TYPES[p.kind];
+    let fields = "";
+    if (p.kind === "battery") {
+      fields += fieldMarkup("电动势", "value", p.value, "V", .01);
+      if (!state.ideal) fields += fieldMarkup("电源内阻", "rInternal", p.rInternal, "Ω", .01);
+    } else if (p.kind !== "switch") {
+      fields += fieldMarkup(p.kind === "capacitor" ? "电容量" : "电阻值", "value", p.value, meta.unit, .01);
+      if (p.kind === "capacitor") fields += fieldMarkup("耐压", "ratedV", p.ratedV, "V", .01);
+    }
+    properties.innerHTML = `<div class="panel-heading"><span class="icon" style="color:${meta.color};background:${meta.soft}">${meta.symbol}</span>
+      <span><strong>${meta.name} #${p.id}</strong><small>${state.ideal ? "理想实验模式" : "普通模式"}</small></span></div>
+      <div class="readings">
+        <div class="reading"><label>端电压 U</label><strong>${fmt(p.u, "V")}</strong></div>
+        <div class="reading"><label>电流 I</label><strong>${fmt(Math.abs(p.i), "A")}</strong></div>
+        <div class="reading"><label>功率 P</label><strong>${fmt(Math.abs(p.p), "W")}</strong></div>
+        <div class="reading"><label>状态</label><strong style="color:${p.state === "ok" ? "#24966a" : "#c9433e"}">${p.state === "ok" ? "正常" : "断路"}</strong></div>
+      </div>
+      ${fields}
+      ${p.kind === "switch" ? `<div class="switch-line"><span>开关状态</span><button id="toggle-switch">${p.closed ? "已闭合" : "已断开"}</button></div>` : ""}
+      <div class="actions">
+        <button id="rotate-part">旋转 90°</button>
+        <button id="close-panel">关闭面板</button>
+        ${p.state !== "ok" ? `<button id="repair-part">修复</button>` : ""}
+        <button id="delete-part" class="danger">删除元件</button>
+      </div>`;
+    properties.querySelectorAll("[data-field]").forEach(input => {
+      input.addEventListener("change", () => {
+        const current = partById(state.selected);
+        const value = Number(input.value);
+        if (!current || !Number.isFinite(value) || value < (state.ideal ? 0 : .01)) {
+          input.value = String(current?.[input.dataset.field] ?? 0);
+          showToast("请输入有效的非负数值"); return;
+        }
+        current[input.dataset.field] = value;
+        solve(); draw(); renderProperties();
+      });
+    });
+    properties.querySelector("#rotate-part")?.addEventListener("click", rotateSelected);
+    properties.querySelector("#close-panel")?.addEventListener("click", () => properties.classList.remove("mobile-open"));
+    properties.querySelector("#toggle-switch")?.addEventListener("click", () => {
+      p.closed = !p.closed; solve(); draw(); renderProperties();
+    });
+    properties.querySelector("#delete-part")?.addEventListener("click", () => removePart(p.id));
+    properties.querySelector("#repair-part")?.addEventListener("click", () => { p.state = "ok"; solve(); renderProperties(); draw(); });
+  };
+  const updateReadings = () => {
+    if (state.selectedWire >= 0 && state.wires[state.selectedWire]) {
+      const wire = state.wires[state.selectedWire];
+      const values = properties.querySelectorAll(".reading strong");
+      if (values.length >= 2) {
+        values[0].textContent = fmt(Math.abs(wire.current || 0), "A");
+        values[1].textContent = wire.broken ? "已断开" : "正常";
+      }
+      return;
+    }
+    const p = partById(state.selected);
+    if (!p) return;
+    const values = properties.querySelectorAll(".reading strong");
+    if (values.length < 4) return;
+    values[0].textContent = fmt(p.u, "V");
+    values[1].textContent = fmt(Math.abs(p.i), "A");
+    values[2].textContent = fmt(Math.abs(p.p), "W");
+    values[3].textContent = p.state === "ok" ? "正常" : "断路";
+    values[3].style.color = p.state === "ok" ? "#24966a" : "#c9433e";
+  };
+  const updateStatus = () => {
+    const modes = [state.realistic ? "过载动画开" : "", state.tool === "cut" ? "剪刀工具" : ""].filter(Boolean).join(" · ");
+    const summary = `${state.parts.length} 个元件 · ${state.wires.length} 根导线 · 仿真${state.paused ? "已暂停" : "运行中"}${modes ? ` · ${modes}` : ""}`;
+    const left = state.warnings[0] || summary;
+    const node = document.querySelector("#status-left");
+    node.textContent = left;
+    node.classList.toggle("warning", state.warnings.length > 0);
+    document.querySelector("#sim-dot").style.background = state.paused ? "#d98c2e" : "#29a574";
+  };
+  const setIdeal = enabled => {
+    state.ideal = enabled;
+    const button = document.querySelector("#ideal");
+    button.textContent = `理想实验：${enabled ? "开" : "关"}`;
+    button.classList.toggle("active", enabled);
+    solve(); renderProperties(); draw();
+    showToast(enabled ? "理想实验：电源无内阻，可输入 0" : "已切回普通模式");
+  };
+  const togglePause = () => {
+    state.paused = !state.paused;
+    document.querySelector("#pause").textContent = state.paused ? "继续" : "暂停";
+    solve(); updateStatus();
+  };
+  const clearCircuit = () => {
+    state.parts = []; state.wires = []; state.nextId = 1; state.selected = null; state.selectedWire = -1;
+    state.particles = []; state.floatTexts = [];
+    solve(); renderProperties(); draw(); showToast("画布已清空");
+  };
+  const loadDemo = () => {
+    clearCircuit();
+    state.parts = []; state.wires = []; state.nextId = 1; state.selected = null;
+    const demos = [
+      () => {
+        const bat = freshPart("battery", 180, 230), r1 = freshPart("resistor", 430, 180), r2 = freshPart("resistor", 430, 310), bulb = freshPart("bulb", 680, 245);
+        state.parts.push(bat, r1, r2, bulb);
+        state.wires.push({ a: { id: bat.id, side: 1 }, b: { id: r1.id, side: 0 } }, { a: { id: r1.id, side: 1 }, b: { id: bulb.id, side: 0 } }, { a: { id: bulb.id, side: 1 }, b: { id: r2.id, side: 1 } }, { a: { id: r2.id, side: 0 }, b: { id: bat.id, side: 0 } });
+      },
+      () => {
+        const bat = freshPart("battery", 190, 250), sw = freshPart("switch", 390, 250), bulb = freshPart("bulb", 620, 250);
+        state.parts.push(bat, sw, bulb);
+        state.wires.push({ a: { id: bat.id, side: 1 }, b: { id: sw.id, side: 0 } }, { a: { id: sw.id, side: 1 }, b: { id: bulb.id, side: 0 } }, { a: { id: bulb.id, side: 1 }, b: { id: bat.id, side: 0 } });
+      }
+    ];
+    demos[state.demoIndex % demos.length]();
+    state.demoIndex++;
+    const minX = Math.min(...state.parts.map(p => p.x)), maxX = Math.max(...state.parts.map(p => p.x));
+    const minY = Math.min(...state.parts.map(p => p.y)), maxY = Math.max(...state.parts.map(p => p.y));
+    const fit = Math.min(1, (state.width - 100) / (maxX - minX + 160), (state.height - 100) / (maxY - minY + 120));
+    state.zoom = clamp(fit, .25, 1);
+    state.panX = state.width / 2 - (minX + maxX) / 2 * state.zoom;
+    state.panY = state.height / 2 - (minY + maxY) / 2 * state.zoom;
+    solve(); renderProperties(); draw(); showToast("示例电路已载入");
+  };
+  const saveCircuit = () => {
+    const data = {
+      version: 1, ideal: state.ideal, realistic: state.realistic,
+      parts: state.parts, wires: state.wires, nextId: state.nextId
+    };
+    try { localStorage.setItem("circuitBlocksSave", JSON.stringify(data)); showToast("电路已保存在此浏览器"); }
+    catch (error) { showToast(`保存失败：${error.message}`); }
+  };
+  const loadCircuit = () => {
+    const text = localStorage.getItem("circuitBlocksSave");
+    if (!text) { showToast("没有找到本地存档"); return; }
+    try {
+      const data = JSON.parse(text);
+      if (!Array.isArray(data.parts) || !Array.isArray(data.wires)) throw new Error("存档格式无效");
+      state.parts = data.parts.filter(p => TYPES[p.kind] && Number.isFinite(p.x) && Number.isFinite(p.y));
+      state.wires = data.wires.filter(w => w.a && w.b && partById(w.a.id) && partById(w.b.id));
+      state.nextId = Math.max(Number(data.nextId) || 1, ...state.parts.map(p => p.id + 1), 1);
+      state.ideal = Boolean(data.ideal);
+      state.realistic = Boolean(data.realistic);
+      document.querySelector("#ideal").textContent = `理想实验：${state.ideal ? "开" : "关"}`;
+      document.querySelector("#ideal").classList.toggle("active", state.ideal);
+      document.querySelector("#animation").textContent = `动画：${state.realistic ? "开" : "关"}`;
+      document.querySelector("#animation").classList.toggle("active", state.realistic);
+      state.selected = null; solve(); renderProperties(); draw(); showToast("存档已读取");
+    } catch (error) { showToast(`读取失败：${error.message}`); }
+  };
+  document.querySelector("#ideal").addEventListener("click", () => setIdeal(!state.ideal));
+  document.querySelector("#animation").addEventListener("click", () => setRealistic(!state.realistic));
+  document.querySelector("#scissors").addEventListener("click", () => setTool(state.tool === "cut" ? "select" : "cut"));
+  document.querySelector("#repair-all").addEventListener("click", repairAll);
+  document.querySelector("#pause").addEventListener("click", togglePause);
+  document.querySelector("#demo").addEventListener("click", loadDemo);
+  document.querySelector("#clear").addEventListener("click", clearCircuit);
+  document.querySelector("#save").addEventListener("click", saveCircuit);
+  document.querySelector("#load").addEventListener("click", loadCircuit);
+  document.querySelector("#help").addEventListener("click", () => document.querySelector("#help-dialog").showModal());
+  document.querySelector("#about").addEventListener("click", () => document.querySelector("#about-dialog").showModal());
+  document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
+  renderPalette();
+  renderProperties();
+  updateTouchHints();
+  resize();
+  solve();
+  requestAnimationFrame(drawLoop);
+})();
+</script>
+</body>
+</html>
